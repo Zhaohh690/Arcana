@@ -41,9 +41,12 @@ The app creates an anonymous, random owner token in an HttpOnly, SameSite=Lax co
 - `POST /api/v1/readings` — draw three unique cards, request an AI interpretation, and save the reading when the database is configured
 - `GET /api/v1/readings` — list the current anonymous owner's latest 50 readings
 - `GET /api/v1/readings/[id]` — retrieve one owned reading and its follow-up records
-- `POST /api/v1/readings/[id]/followups` — ask a follow-up using the original fixed cards and recent conversation context; the question and answer are saved to the reading. Requests are capped at 8 per reading and 20 per anonymous owner per hour
+- `POST /api/v1/readings/[id]/followups` — ask a follow-up using the original fixed cards and recent conversation context; the question and answer are saved to the reading. Follow-ups are capped at 8 per reading and 20 per anonymous owner per hour. Requests are capped at 8 per reading and 20 per anonymous owner per hour
 
 ## Deploy
 Connect this repository to Netlify. Build command: `npm run build`. Do not configure a static publish directory; let Netlify's Next.js adapter handle the build output.
 
 Tarot is provided for reflection and entertainment, not as medical, legal, financial, or other professional advice.
+
+
+Personal reading history, reading details, follow-up responses, and daily-card responses are marked `Cache-Control: private, no-store` to prevent shared caching of visitor-specific data.

@@ -6,11 +6,12 @@ type DrawnCard = { id: string; name: string; position: string; orientation: "upr
 type Interpretation = { summary: string; card_interpretations: { card_id: string; position: string; interpretation: string }[]; relationships: string; overall_interpretation: string; guidance: string[]; reflection_questions: string[]; disclaimer: string };
 type HistoryEntry = { id: string; question: string; topic: string; cards: DrawnCard[]; interpretation: Interpretation | null; ai_mode: string; created_at: string };
 type FollowupEntry = { id: string; question: string; answer: { answer: string; reflection_questions: string[] }; created_at: string };
+type DailyCard = { date: string; timezone: string; card: DrawnCard; reflection: string; message: string };
 
 type Language = "zh" | "en";
 const copy = {
   zh: {
-    tagline:"给思绪一个新的视角", history:"历史记录", historyEyebrow:"你的探索记录", historyTitle:"历史牌阵",
+    tagline:"给思绪一个新的视角", daily:"每日一牌", dailyTitle:"今天的专属提示牌", dailyLoading:"正在抽取今日提示牌…", dailyButton:"抽取今日一牌", dailyMessage:"今天的反思提示", history:"历史记录", historyEyebrow:"你的探索记录", historyTitle:"历史牌阵",
     loadingHistory:"正在加载…", emptyHistory:"暂时没有可查看的记录。完成一次抽牌并配置数据库后，记录会保存在这里。",
     heroEyebrow:"你的 AI 塔罗陪伴者", heroTitle:"有时，答案始于", heroHighlight:"换一个角度看见自己。",
     intro:"深呼吸，写下你正在思考的问题。让塔罗牌为你提供新的视角，帮助你梳理真正重要的事。",
@@ -25,7 +26,7 @@ const copy = {
     topics:["自我成长","爱情关系","事业发展","重要决策"], positions:{Past:"过去",Present:"现在",Future:"未来"}
   },
   en: {
-    tagline:"A new perspective for your thoughts", history:"History", historyEyebrow:"YOUR JOURNEY", historyTitle:"Past readings",
+    tagline:"A new perspective for your thoughts", daily:"Daily card", dailyTitle:"Your card for today", dailyLoading:"Drawing your daily card…", dailyButton:"Reveal today’s card", dailyMessage:"A prompt for reflection", history:"History", historyEyebrow:"YOUR JOURNEY", historyTitle:"Past readings",
     loadingHistory:"Loading…", emptyHistory:"No readings yet. Your readings will appear here after you draw cards and configure the database.",
     heroEyebrow:"YOUR AI TAROT COMPANION", heroTitle:"Sometimes, clarity begins", heroHighlight:"with seeing things differently.",
     intro:"Take a breath and write down what's on your mind. Let the cards offer a fresh perspective and help you focus on what matters.",
@@ -75,6 +76,9 @@ export default function Home() {
   const t = copy[language];
   const topics = t.topics;
   const [question, setQuestion] = useState("");
+  const [dailyCard, setDailyCard] = useState<DailyCard | null>(null);
+  const [dailyLoading, setDailyLoading] = useState(false);
+  const [dailyError, setDailyError] = useState("");
   const [topic, setTopic] = useState("Personal growth");
   const [cards, setCards] = useState<DrawnCard[]>([]);
   const [interpretation, setInterpretation] = useState<Interpretation | null>(null);
@@ -91,6 +95,22 @@ export default function Home() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [followupHistory, setFollowupHistory] = useState<FollowupEntry[]>([]);
 
+
+
+  async function revealDailyCard() {
+    setDailyLoading(true); setDailyError("");
+    try {
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+      const response = await fetch("/api/v1/daily?language=" + language + "&timezone=" + encodeURIComponent(timezone), { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || t.unknownError);
+      setDailyCard(data);
+    } catch (e) {
+      setDailyError(e instanceof Error ? e.message : t.unknownError);
+    } finally {
+      setDailyLoading(false);
+    }
+  }
 
   async function loadHistory() {
     setHistoryLoading(true);
@@ -167,6 +187,21 @@ export default function Home() {
     <main className="shell">
       <nav className="nav"><a className="brand" href="/">ARCANA</a><div style={{display:"flex",alignItems:"center",gap:16}}><span className="nav-note">{t.tagline}</span><button className="topic" onClick={() => setLanguage(language === "zh" ? "en" : "zh")}>{language === "zh" ? "EN" : "中文"}</button><button className="topic" onClick={() => { setHistoryOpen(!historyOpen); if (!historyOpen) void loadHistory(); }}>{t.history}</button></div></nav>
       {historyOpen && <section className="reading"><div className="panel"><div className="eyebrow">{t.historyEyebrow}</div><h3>{t.historyTitle}</h3>{historyLoading ? <p className="lead">{t.loadingHistory}</p> : history.length === 0 ? <p className="lead">{t.emptyHistory}</p> : <div>{history.map(item => <button key={item.id} onClick={() => openHistoryEntry(item.id)} style={{display:"block",width:"100%",textAlign:"left",padding:"14px 0",background:"transparent",border:0,borderTop:"1px solid var(--border)",color:"var(--fg)",cursor:"pointer"}}><strong>{item.question || t.noQuestion}</strong><span style={{display:"block",fontSize:12,color:"var(--muted)",marginTop:5}}>{new Date(item.created_at).toLocaleString()} · {(item.cards || []).map(card => displayCardName(card.name, language)).join(" / ")}</span></button>)}</div>}</div></section>}
+
+      <section className="reading">
+        <div className="panel" style={{marginBottom:22}}>
+          <div className="eyebrow">{t.daily}</div><h3>{t.dailyTitle}</h3>
+          <button className="primary" onClick={revealDailyCard} disabled={dailyLoading}>{dailyLoading ? t.dailyLoading : t.dailyButton}</button>
+          {dailyError && <p role="alert" style={{color:"#e9a6a6",fontSize:13}}>{dailyError}</p>}
+          {dailyCard && <div style={{borderTop:"1px solid var(--border)",marginTop:18,paddingTop:16}}>
+            <div className="eyebrow">{dailyCard.date}</div>
+            <h2 style={{fontFamily:"'Playfair Display',serif",fontWeight:500}}>{displayCardName(dailyCard.card.name, language)}</h2>
+            <p style={{color:"var(--gold)",fontSize:13}}>{dailyCard.card.orientation === "upright" ? t.upright : t.reversed}</p>
+            <p className="lead" style={{textAlign:"left",fontSize:14}}>{t.dailyMessage}: {dailyCard.reflection}</p>
+            <p style={{color:"var(--muted)",fontSize:12}}>{dailyCard.message}</p>
+          </div>}
+        </div>
+      </section>
       <section className="hero">
         <div className="eyebrow">{t.heroEyebrow}</div>
         <h1>{t.heroTitle}<br/> <span>{t.heroHighlight}</span></h1>
@@ -185,7 +220,7 @@ export default function Home() {
         <div className="eyebrow" style={{textAlign:"center",marginBottom:18}}>{t.spread}</div>
         <div className="cards">{cards.map(card => <article className="card" key={card.id}>
           <div className="position">{t.positions[card.position as keyof typeof t.positions] || card.position}</div><div className="symbol">✧</div>
-          <h3>{displayCardName(card.name)}</h3><p>{card.orientation === "upright" ? t.upright : t.reversed} · {card.keywords.join(" · ")}</p>
+          <h3>{displayCardName(card.name, language)}</h3><p>{card.orientation === "upright" ? t.upright : t.reversed} · {card.keywords.join(" · ")}</p>
         </article>)}</div>
       </section>}
       {cards.length > 0 && <section className="reading">

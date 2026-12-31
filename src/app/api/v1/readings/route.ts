@@ -38,7 +38,7 @@ export async function GET(request: Request) {
   }
 
   const owner = ownerFromRequest(request);
-  if (owner.isNew) return NextResponse.json({ readings: [], persistence: "ready" });
+  if (owner.isNew) return NextResponse.json({ readings: [], persistence: "ready" }, { headers: { "Cache-Control": "private, no-store, max-age=0" } });
 
   try {
     const sql = getSql();
@@ -49,7 +49,7 @@ export async function GET(request: Request) {
       ORDER BY created_at DESC
       LIMIT 50
     `;
-    return NextResponse.json({ readings, persistence: "ready" });
+    return NextResponse.json({ readings, persistence: "ready" }, { headers: { "Cache-Control": "private, no-store, max-age=0" } });
   } catch (error) {
     console.error("Arcana history lookup failed:", error);
     return NextResponse.json({ error: "Unable to load reading history." }, { status: 500 });

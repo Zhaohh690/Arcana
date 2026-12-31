@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { interpretReading } from "@/lib/ai/interpretation";
 
 export const runtime = "nodejs";
 
@@ -32,6 +33,7 @@ const deck = [
 export async function POST(request: Request) {
   const parsed = inputSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Please check your question and topic." }, { status: 400 });
+
   const pool = [...deck];
   const positions = ["Past", "Present", "Future"];
   const cards = positions.map(position => {
@@ -39,12 +41,31 @@ export async function POST(request: Request) {
     const [card] = pool.splice(index, 1);
     return { ...card, position, orientation: randomInt(2) === 0 ? "upright" : "reversed" };
   });
+
+  let interpretation = null;
+  let ai_mode: "live" | "unconfigured" | "fallback" = "unconfigured";
+  const aiConfigured = Boolean(process.env.AI_BASE_URL && process.env.AI_API_KEY && process.env.AI_MODEL);
+  if (aiConfigured) {
+    try {
+      interpretation = await interpretReading({
+        question: parsed.data.question,
+        topic: parsed.data.topic,
+        cards
+      });
+      ai_mode = interpretation ? "live" : "fallback";
+    } catch (error) {
+      console.error("Arcana interpretation failed:", error);
+      ai_mode = "fallback";
+    }
+  }
+
   return NextResponse.json({
     reading_id: randomUUID(),
     question: parsed.data.question,
     topic: parsed.data.topic,
     cards,
-    ai_mode: "not_connected",
-    message: "Your cards are drawn. AI interpretation will be added in the next milestone."
+    interpretation,
+    ai_mode,
+    message: interpretation ? "Your reading is ready." : "Your cards are drawn. AI interpretation is not available yet."
   });
 }

@@ -11,6 +11,28 @@ const topics = ["自我成长", "爱情关系", "事业发展", "重要决策"];
 const topicValues = ["Personal growth", "Love", "Career", "Decision"];
 const positions: Record<string, string> = { Past: "过去", Present: "现在", Future: "未来" };
 
+const majorNamesZh: Record<string, string> = {
+  "The Fool":"愚者", "The Magician":"魔术师", "The High Priestess":"女祭司", "The Empress":"皇后",
+  "The Emperor":"皇帝", "The Hierophant":"教皇", "The Lovers":"恋人", "The Chariot":"战车",
+  "Strength":"力量", "The Hermit":"隐者", "Wheel of Fortune":"命运之轮", "Justice":"正义",
+  "The Hanged Man":"倒吊人", "Death":"死神", "Temperance":"节制", "The Devil":"恶魔",
+  "The Tower":"高塔", "The Star":"星星", "The Moon":"月亮", "The Sun":"太阳",
+  "Judgement":"审判", "The World":"世界"
+};
+const rankNamesZh: Record<string, string> = {
+  Ace:"王牌", Two:"二", Three:"三", Four:"四", Five:"五", Six:"六", Seven:"七",
+  Eight:"八", Nine:"九", Ten:"十", Page:"侍从", Knight:"骑士", Queen:"王后", King:"国王"
+};
+const suitNamesZh: Record<string, string> = { Wands:"权杖", Cups:"圣杯", Swords:"宝剑", Pentacles:"星币" };
+function displayCardName(name: string) {
+  if (majorNamesZh[name]) return majorNamesZh[name];
+  const parts = name.split(" of ");
+  if (parts.length === 2 && rankNamesZh[parts[0]] && suitNamesZh[parts[1]]) {
+    return suitNamesZh[parts[1]] + rankNamesZh[parts[0]];
+  }
+  return name;
+}
+
 export default function Home() {
   const [question, setQuestion] = useState("");
   const [topic, setTopic] = useState("Personal growth");
@@ -104,7 +126,7 @@ export default function Home() {
   return (
     <main className="shell">
       <nav className="nav"><a className="brand" href="/">ARCANA</a><div style={{display:"flex",alignItems:"center",gap:16}}><span className="nav-note">给思绪一个新的视角</span><button className="topic" onClick={() => { setHistoryOpen(!historyOpen); if (!historyOpen) void loadHistory(); }}>历史记录</button></div></nav>
-      {historyOpen && <section className="reading"><div className="panel"><div className="eyebrow">你的探索记录</div><h3>历史牌阵</h3>{historyLoading ? <p className="lead">正在加载…</p> : history.length === 0 ? <p className="lead">暂时没有可查看的记录。完成一次抽牌并配置数据库后，记录会保存在这里。</p> : <div>{history.map(item => <button key={item.id} onClick={() => openHistoryEntry(item.id)} style={{display:"block",width:"100%",textAlign:"left",padding:"14px 0",background:"transparent",border:0,borderTop:"1px solid var(--border)",color:"var(--fg)",cursor:"pointer"}}><strong>{item.question || "一次自我探索"}</strong><span style={{display:"block",fontSize:12,color:"var(--muted)",marginTop:5}}>{new Date(item.created_at).toLocaleString()} · {(item.cards || []).map(card => card.name).join(" / ")}</span></button>)}</div>}</div></section>}
+      {historyOpen && <section className="reading"><div className="panel"><div className="eyebrow">你的探索记录</div><h3>历史牌阵</h3>{historyLoading ? <p className="lead">正在加载…</p> : history.length === 0 ? <p className="lead">暂时没有可查看的记录。完成一次抽牌并配置数据库后，记录会保存在这里。</p> : <div>{history.map(item => <button key={item.id} onClick={() => openHistoryEntry(item.id)} style={{display:"block",width:"100%",textAlign:"left",padding:"14px 0",background:"transparent",border:0,borderTop:"1px solid var(--border)",color:"var(--fg)",cursor:"pointer"}}><strong>{item.question || "一次自我探索"}</strong><span style={{display:"block",fontSize:12,color:"var(--muted)",marginTop:5}}>{new Date(item.created_at).toLocaleString()} · {(item.cards || []).map(card => displayCardName(card.name)).join(" / ")}</span></button>)}</div>}</div></section>}
       <section className="hero">
         <div className="eyebrow">你的 AI 塔罗陪伴者</div>
         <h1>有时，答案始于<br/> <span>换一个角度看见自己。</span></h1>
@@ -123,7 +145,7 @@ export default function Home() {
         <div className="eyebrow" style={{textAlign:"center",marginBottom:18}}>你的三张牌阵</div>
         <div className="cards">{cards.map(card => <article className="card" key={card.id}>
           <div className="position">{positions[card.position] || card.position}</div><div className="symbol">✧</div>
-          <h3>{card.name}</h3><p>{card.orientation === "upright" ? "正位" : "逆位"} · {card.keywords.join(" · ")}</p>
+          <h3>{displayCardName(card.name)}</h3><p>{card.orientation === "upright" ? "正位" : "逆位"} · {card.keywords.join(" · ")}</p>
         </article>)}</div>
       </section>}
       {cards.length > 0 && <section className="reading">

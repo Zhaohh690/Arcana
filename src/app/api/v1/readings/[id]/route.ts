@@ -37,7 +37,7 @@ export async function GET(request: Request, context: { params: { id: string } })
       LIMIT 1
     `;
     if (!rows.length) return NextResponse.json({ error: "Reading not found." }, { status: 404 });
-    return NextResponse.json({ reading: rows[0] });
+    return NextResponse.json({ reading: rows[0] }, { headers: { "Cache-Control": "private, no-store, max-age=0" } });
   } catch (error) {
     console.error("Arcana reading lookup failed:", error);
     return NextResponse.json({ error: "Unable to load this reading." }, { status: 500 });

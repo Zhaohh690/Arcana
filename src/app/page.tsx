@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-type DrawnCard = { id: string; name: string; position: string; orientation: "upright" | "reversed"; keywords: string[] };
+type DrawnCard = { id: string; name: string; position: string; orientation: "upright" | "reversed"; keywords: string[] };\ntype Interpretation = { summary: string; card_interpretations: { card_id: string; position: string; interpretation: string }[]; relationships: string; overall_interpretation: string; guidance: string[]; reflection_questions: string[]; disclaimer: string };
 
 const topics = ["自我成长", "爱情关系", "事业发展", "重要决策"];
 const topicValues = ["Personal growth", "Love", "Career", "Decision"];
@@ -11,12 +11,12 @@ const positions: Record<string, string> = { Past: "过去", Present: "现在", F
 export default function Home() {
   const [question, setQuestion] = useState("");
   const [topic, setTopic] = useState("Personal growth");
-  const [cards, setCards] = useState<DrawnCard[]>([]);
+  const [cards, setCards] = useState<DrawnCard[]>([]);\n  const [interpretation, setInterpretation] = useState<Interpretation | null>(null);\n  const [aiMode, setAiMode] = useState("unconfigured");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   async function drawCards() {
-    setLoading(true); setError(""); setCards([]);
+    setLoading(true); setError(""); setCards([]); setInterpretation(null);
     try {
       const response = await fetch("/api/v1/readings", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -24,7 +24,7 @@ export default function Home() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "抽牌暂时不可用，请稍后重试。");
-      setCards(data.cards);
+      setCards(data.cards); setInterpretation(data.interpretation || null); setAiMode(data.ai_mode || "unconfigured");
     } catch (e) {
       setError(e instanceof Error ? e.message : "发生未知错误。");
     } finally { setLoading(false); }

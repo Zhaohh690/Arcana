@@ -1,6 +1,6 @@
 # Arcana
 
-AI Tarot Companion — MVP.
+AI Tarot Companion — MVP.\n\nThe web interface supports Simplified Chinese and English, remembers the visitor's language choice in the browser, and asks the AI to respond in the selected language.
 
 ## Stack
 - Next.js 14 / React 18 / TypeScript

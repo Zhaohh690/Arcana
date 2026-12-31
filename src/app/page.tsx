@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 type DrawnCard = { id: string; name: string; position: string; orientation: "upright" | "reversed"; keywords: string[] };
 type Interpretation = { summary: string; card_interpretations: { card_id: string; position: string; interpretation: string }[]; relationships: string; overall_interpretation: string; guidance: string[]; reflection_questions: string[]; disclaimer: string };
 type HistoryEntry = { id: string; question: string; topic: string; cards: DrawnCard[]; interpretation: Interpretation | null; ai_mode: string; created_at: string };
+type FollowupEntry = { id: string; question: string; answer: { answer: string; reflection_questions: string[] }; created_at: string };
 
 const topics = ["自我成长", "爱情关系", "事业发展", "重要决策"];
 const topicValues = ["Personal growth", "Love", "Career", "Decision"];
@@ -26,6 +27,7 @@ export default function Home() {
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [followupHistory, setFollowupHistory] = useState<FollowupEntry[]>([]);
 
 
   async function loadHistory() {
@@ -57,6 +59,7 @@ export default function Home() {
       setCards(reading.cards || []);
       setInterpretation(reading.interpretation || null);
       setAiMode(reading.ai_mode || "unconfigured");
+      setFollowupHistory(Array.isArray(reading.followups) ? reading.followups : []);
       setHistoryOpen(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "无法读取这次牌阵。");
@@ -72,7 +75,7 @@ export default function Home() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "抽牌暂时不可用，请稍后重试。");
-      setCards(data.cards); setInterpretation(data.interpretation || null); setAiMode(data.ai_mode || "unconfigured"); setReadingId(data.reading_id || "");
+      setCards(data.cards); setInterpretation(data.interpretation || null); setAiMode(data.ai_mode || "unconfigured"); setReadingId(data.reading_id || ""); setFollowupHistory([]);
       if (data.persistence === "saved") void loadHistory();
     } catch (e) {
       setError(e instanceof Error ? e.message : "发生未知错误。");
@@ -146,6 +149,7 @@ export default function Home() {
             {followupLoading ? "正在思考…" : "继续追问 →"}
           </button>
           {followupError && <p role="alert" style={{color:"#e9a6a6",fontSize:13}}>{followupError}</p>}
+          {followupHistory.map(item => <div key={item.id} style={{borderTop:"1px solid var(--border)",marginTop:18,paddingTop:16}}><p style={{color:"var(--gold)",fontSize:13}}>你的追问：{item.question}</p><p className="lead" style={{textAlign:"left",fontSize:14,whiteSpace:"pre-wrap"}}>{item.answer?.answer}</p>{item.answer?.reflection_questions?.map((q,i) => <p key={i} style={{color:"var(--muted)",fontSize:13}}>· {q}</p>)}</div>)}
           {followupAnswer && <div style={{borderTop:"1px solid var(--border)",marginTop:18,paddingTop:16}}>
             <p className="lead" style={{textAlign:"left",fontSize:14,whiteSpace:"pre-wrap"}}>{followupAnswer.answer}</p>
             {followupAnswer.reflection_questions.length > 0 && <ul>{followupAnswer.reflection_questions.map((item,i) => <li key={i} style={{margin:"8px 0",color:"var(--muted)"}}>{item}</li>)}</ul>}

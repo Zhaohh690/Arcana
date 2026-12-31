@@ -58,7 +58,8 @@ const rankNamesZh: Record<string, string> = {
   Eight:"八", Nine:"九", Ten:"十", Page:"侍从", Knight:"骑士", Queen:"王后", King:"国王"
 };
 const suitNamesZh: Record<string, string> = { Wands:"权杖", Cups:"圣杯", Swords:"宝剑", Pentacles:"星币" };
-function displayCardName(name: string, language: Language = "zh") {\n  if (language === "en") return name;
+function displayCardName(name: string, language: Language = "zh") {
+  if (language === "en") return name;
   if (majorNamesZh[name]) return majorNamesZh[name];
   const parts = name.split(" of ");
   if (parts.length === 2 && rankNamesZh[parts[0]] && suitNamesZh[parts[1]]) {

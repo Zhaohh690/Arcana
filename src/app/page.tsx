@@ -58,7 +58,7 @@ const rankNamesZh: Record<string, string> = {
   Eight:"八", Nine:"九", Ten:"十", Page:"侍从", Knight:"骑士", Queen:"王后", King:"国王"
 };
 const suitNamesZh: Record<string, string> = { Wands:"权杖", Cups:"圣杯", Swords:"宝剑", Pentacles:"星币" };
-function displayCardName(name: string) {
+function displayCardName(name: string, language: Language = "zh") {\n  if (language === "en") return name;
   if (majorNamesZh[name]) return majorNamesZh[name];
   const parts = name.split(" of ");
   if (parts.length === 2 && rankNamesZh[parts[0]] && suitNamesZh[parts[1]]) {
@@ -112,7 +112,7 @@ export default function Home() {
     try {
       const response = await fetch("/api/v1/readings/" + id, { cache: "no-store" });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "无法读取这次牌阵。");
+      if (!response.ok) throw new Error(data.error || t.loadError);
       const reading = data.reading;
       setReadingId(reading.id);
       setQuestion(reading.question || "");
@@ -123,7 +123,7 @@ export default function Home() {
       setFollowupHistory(Array.isArray(reading.followups) ? reading.followups : []);
       setHistoryOpen(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "无法读取这次牌阵。");
+      setError(e instanceof Error ? e.message : t.loadError);
     }
   }
 
@@ -135,11 +135,11 @@ export default function Home() {
         body: JSON.stringify({ question, topic })
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "抽牌暂时不可用，请稍后重试。");
+      if (!response.ok) throw new Error(data.error || t.drawError);
       setCards(data.cards); setInterpretation(data.interpretation || null); setAiMode(data.ai_mode || "unconfigured"); setReadingId(data.persistence === "saved" ? (data.reading_id || "") : ""); setFollowupHistory([]);
       if (data.persistence === "saved") void loadHistory();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "发生未知错误。");
+      setError(e instanceof Error ? e.message : t.unknownError);
     } finally { setLoading(false); }
   }
 
@@ -153,7 +153,7 @@ export default function Home() {
         body: JSON.stringify({ question: followupQuestion })
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "追问暂时无法完成，请稍后再试。");
+      if (!response.ok) throw new Error(data.error || t.unknownError);
       setFollowupHistory(previous => [...previous, data.followup]);
       setFollowupAnswer(null);
       setFollowupQuestion("");
@@ -165,7 +165,7 @@ export default function Home() {
   return (
     <main className="shell">
       <nav className="nav"><a className="brand" href="/">ARCANA</a><div style={{display:"flex",alignItems:"center",gap:16}}><span className="nav-note">{t.tagline}</span><button className="topic" onClick={() => setLanguage(language === "zh" ? "en" : "zh")}>{language === "zh" ? "EN" : "中文"}</button><button className="topic" onClick={() => { setHistoryOpen(!historyOpen); if (!historyOpen) void loadHistory(); }}>{t.history}</button></div></nav>
-      {historyOpen && <section className="reading"><div className="panel"><div className="eyebrow">{t.historyEyebrow}</div><h3>{t.historyTitle}</h3>{historyLoading ? <p className="lead">{t.loadingHistory}</p> : history.length === 0 ? <p className="lead">{t.emptyHistory}</p> : <div>{history.map(item => <button key={item.id} onClick={() => openHistoryEntry(item.id)} style={{display:"block",width:"100%",textAlign:"left",padding:"14px 0",background:"transparent",border:0,borderTop:"1px solid var(--border)",color:"var(--fg)",cursor:"pointer"}}><strong>{item.question || t.noQuestion}</strong><span style={{display:"block",fontSize:12,color:"var(--muted)",marginTop:5}}>{new Date(item.created_at).toLocaleString()} · {(item.cards || []).map(card => displayCardName(card.name)).join(" / ")}</span></button>)}</div>}</div></section>}
+      {historyOpen && <section className="reading"><div className="panel"><div className="eyebrow">{t.historyEyebrow}</div><h3>{t.historyTitle}</h3>{historyLoading ? <p className="lead">{t.loadingHistory}</p> : history.length === 0 ? <p className="lead">{t.emptyHistory}</p> : <div>{history.map(item => <button key={item.id} onClick={() => openHistoryEntry(item.id)} style={{display:"block",width:"100%",textAlign:"left",padding:"14px 0",background:"transparent",border:0,borderTop:"1px solid var(--border)",color:"var(--fg)",cursor:"pointer"}}><strong>{item.question || t.noQuestion}</strong><span style={{display:"block",fontSize:12,color:"var(--muted)",marginTop:5}}>{new Date(item.created_at).toLocaleString()} · {(item.cards || []).map(card => displayCardName(card.name, language)).join(" / ")}</span></button>)}</div>}</div></section>}
       <section className="hero">
         <div className="eyebrow">{t.heroEyebrow}</div>
         <h1>{t.heroTitle}<br/> <span>{t.heroHighlight}</span></h1>
@@ -216,7 +216,7 @@ export default function Home() {
             <p className="lead" style={{textAlign:"left",fontSize:14,whiteSpace:"pre-wrap"}}>{followupAnswer.answer}</p>
             {followupAnswer.reflection_questions.length > 0 && <ul>{followupAnswer.reflection_questions.map((item,i) => <li key={i} style={{margin:"8px 0",color:"var(--muted)"}}>{item}</li>)}</ul>}
           </div>}
-          {!readingId && <p style={{color:"var(--muted)",fontSize:12}}>配置数据库后即可保存牌阵并使用连续追问。</p>}
+          {!readingId && <p style={{color:"var(--muted)",fontSize:12}}>{t.followupLimit}</p>}
         </div>
       </section>}
       <footer className="foot">{t.footer}<br/>© {new Date().getFullYear()} Arcana</footer>

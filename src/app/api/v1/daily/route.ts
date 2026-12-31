@@ -47,6 +47,6 @@ export async function GET(request: Request) {
     message: language === "en"
       ? "Your personal card for today. Take it as a prompt for reflection, not a prediction."
       : "这是你今天的专属提示牌。请把它当作自我反思的线索，而不是对未来的确定预言。"
-  });
+  }, { headers: { "Cache-Control": "private, no-store, max-age=0" } });
   return attachOwnerCookie(response, owner.token, owner.isNew);
 }

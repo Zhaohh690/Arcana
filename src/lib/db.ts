@@ -9,7 +9,7 @@ export function getSql() {
 
 export function ownerFromRequest(request: Request) {
   const cookie = request.headers.get("cookie") || "";
-  const match = cookie.match(/(?:^|;\\s*)arcana_owner=([a-f0-9]{64})(?:;|$)/);
+  const match = cookie.match(/(?:^|;\s*)arcana_owner=([a-f0-9]{64})(?:;|$)/);
   if (match) return { token: match[1], isNew: false };
 
   return { token: randomBytes(32).toString("hex"), isNew: true };

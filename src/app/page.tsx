@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { getCardImage } from "@/lib/tarot/card-images";
 
 type DrawnCard = { id: string; name: string; position: string; orientation: "upright" | "reversed"; keywords: string[] };
 type Interpretation = { summary: string; card_interpretations: { card_id: string; position: string; interpretation: string }[]; relationships: string; overall_interpretation: string; guidance: string[]; reflection_questions: string[]; disclaimer: string };
@@ -218,9 +219,12 @@ export default function Home() {
       </section>
       {cards.length > 0 && <section className="reading" aria-live="polite">
         <div className="eyebrow" style={{textAlign:"center",marginBottom:18}}>{t.spread}</div>
-        <div className="cards">{cards.map(card => <article className="card" key={card.id}>
-          <div className="position">{t.positions[card.position as keyof typeof t.positions] || card.position}</div><div className="symbol">✧</div>
-          <h3>{displayCardName(card.name, language)}</h3><p>{card.orientation === "upright" ? t.upright : t.reversed} · {card.keywords.join(" · ")}</p>
+        <div className="cards">{cards.map((card, index) => <article className="card" key={card.id} style={{animationDelay: `${index * 220}ms`}}>
+          <div className="position">{t.positions[card.position as keyof typeof t.positions] || card.position}</div>
+          <div className="card-art-frame">
+            {getCardImage(card.id) ? <img className={card.orientation === "reversed" ? "card-art reversed" : "card-art"} src={getCardImage(card.id)} alt={displayCardName(card.name, language)} loading="eager" /> : <div className="card-art-placeholder">✧</div>}
+          </div>
+          <h3>{displayCardName(card.name, language)}</h3><p className="card-meta">{card.orientation === "upright" ? t.upright : t.reversed}</p><p>{card.keywords.join(" · ")}</p>
         </article>)}</div>
       </section>}
       {cards.length > 0 && <section className="reading">

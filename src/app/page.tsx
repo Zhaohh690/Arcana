@@ -19,7 +19,7 @@ const copy = {
     aiTitle:"AI 深度解读", relationships:"牌与牌之间", overall:"整体启示", guidance:"行动建议", reflection:"留给自己的问题",
     aiUnavailable:"AI 暂时无法响应，牌已成功抽取。请稍后重试解读。", aiNotConfigured:"AI 解读服务尚未配置，当前展示抽牌结果。",
     continue:"继续探索", followupTitle:"你还想深入了解什么？", followupPlaceholder:"基于这次牌阵继续提问……",
-    thinking:"正在思考…", ask:"继续追问 →", followupLimit:"{t.followupLimit}",
+    thinking:"正在思考…", ask:"继续追问 →", followupLimit:"配置数据库后即可保存牌阵并使用连续追问。",
     yourQuestion:"你的追问：", noQuestion:"一次自我探索", loadError:"无法读取这次牌阵。", drawError:"抽牌暂时不可用，请稍后重试。",
     unknownError:"发生未知错误。", footer:"Arcana 用于自我探索与娱乐，不构成医疗、法律、财务或其他专业建议。",
     topics:["自我成长","爱情关系","事业发展","重要决策"], positions:{Past:"过去",Present:"现在",Future:"未来"}
@@ -71,7 +71,8 @@ export default function Home() {
   const [language, setLanguage] = useState<Language>("zh");
   useEffect(() => { const saved = window.localStorage.getItem("arcana-language"); if (saved === "en" || saved === "zh") setLanguage(saved); }, []);
   useEffect(() => { document.documentElement.lang = language === "zh" ? "zh-CN" : "en"; window.localStorage.setItem("arcana-language", language); }, [language]);
-  const t = copy[language];\n  const topics = t.topics;
+  const t = copy[language];
+  const topics = t.topics;
   const [question, setQuestion] = useState("");
   const [topic, setTopic] = useState("Personal growth");
   const [cards, setCards] = useState<DrawnCard[]>([]);

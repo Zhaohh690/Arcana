@@ -133,7 +133,7 @@ export default function Home() {
     try {
       const response = await fetch("/api/v1/readings", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, topic })
+        body: JSON.stringify({ question, topic, language })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || t.drawError);
@@ -151,7 +151,7 @@ export default function Home() {
     try {
       const response = await fetch("/api/v1/readings/" + readingId + "/followups", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: followupQuestion })
+        body: JSON.stringify({ question: followupQuestion, language })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || t.unknownError);

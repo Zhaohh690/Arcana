@@ -11,17 +11,18 @@ type Language = "zh" | "en";
 const copy = {
   zh: {
     tagline:"给思绪一个新的视角", history:"历史记录", historyEyebrow:"你的探索记录", historyTitle:"历史牌阵",
-    loadingHistory:"{t.loadingHistory}", emptyHistory:"{t.emptyHistory}",
-    heroEyebrow:"你的 AI 塔罗陪伴者", heroTitle:"{t.heroTitle}", heroHighlight:"{t.heroHighlight}",
-    intro:"{t.intro}",
-    questionLabel:"{t.questionLabel}", questionPlaceholder:"{t.questionPlaceholder}",
-    draw:t.draw, drawing:t.drawing, spread:"你的三张牌阵", upright:"正位", reversed:"逆位",
+    loadingHistory:"正在加载…", emptyHistory:"暂时没有可查看的记录。完成一次抽牌并配置数据库后，记录会保存在这里。",
+    heroEyebrow:"你的 AI 塔罗陪伴者", heroTitle:"有时，答案始于", heroHighlight:"换一个角度看见自己。",
+    intro:"深呼吸，写下你正在思考的问题。让塔罗牌为你提供新的视角，帮助你梳理真正重要的事。",
+    questionLabel:"此刻，你想探索什么？", questionPlaceholder:"写下一个问题、一份心愿，或最近一直萦绕在你心头的事情……",
+    draw:"抽取三张牌  →", drawing:"正在抽牌…", spread:"你的三张牌阵", upright:"正位", reversed:"逆位",
     aiTitle:"AI 深度解读", relationships:"牌与牌之间", overall:"整体启示", guidance:"行动建议", reflection:"留给自己的问题",
-    aiUnavailable:"{t.aiUnavailable}", aiNotConfigured:"{t.aiNotConfigured}",
-    continue:"继续探索", followupTitle:"你还想深入了解什么？", followupPlaceholder:"{t.followupPlaceholder}",
-    thinking:t.thinking, ask:t.ask, followupLimit:"{t.followupLimit}",
-    yourQuestion:"{t.yourQuestion}", noQuestion:"一次自我探索", loadError:"{t.loadError}", drawError:"{t.drawError}",
-    unknownError:"{t.unknownError}", footer:"{t.footer}"
+    aiUnavailable:"AI 暂时无法响应，牌已成功抽取。请稍后重试解读。", aiNotConfigured:"AI 解读服务尚未配置，当前展示抽牌结果。",
+    continue:"继续探索", followupTitle:"你还想深入了解什么？", followupPlaceholder:"基于这次牌阵继续提问……",
+    thinking:"正在思考…", ask:"继续追问 →", followupLimit:"{t.followupLimit}",
+    yourQuestion:"你的追问：", noQuestion:"一次自我探索", loadError:"无法读取这次牌阵。", drawError:"抽牌暂时不可用，请稍后重试。",
+    unknownError:"发生未知错误。", footer:"Arcana 用于自我探索与娱乐，不构成医疗、法律、财务或其他专业建议。",
+    topics:["自我成长","爱情关系","事业发展","重要决策"], positions:{Past:"过去",Present:"现在",Future:"未来"}
   },
   en: {
     tagline:"A new perspective for your thoughts", history:"History", historyEyebrow:"YOUR JOURNEY", historyTitle:"Past readings",
@@ -35,13 +36,14 @@ const copy = {
     continue:"CONTINUE EXPLORING", followupTitle:"What would you like to explore further?", followupPlaceholder:"Ask a follow-up based on this reading…",
     thinking:"Thinking…", ask:"Ask a follow-up →", followupLimit:"Configure the database to save readings and continue the conversation.",
     yourQuestion:"Your question:", noQuestion:"A moment of reflection", loadError:"Unable to load this reading.", drawError:"Unable to draw cards right now. Please try again.",
-    unknownError:"Something went wrong.", footer:"Arcana is for reflection and entertainment, not medical, legal, financial, or other professional advice."
+    unknownError:"Something went wrong.", footer:"Arcana is for reflection and entertainment, not medical, legal, financial, or other professional advice.",
+    topics:["Personal growth","Love","Career","Decision"], positions:{Past:"Past",Present:"Present",Future:"Future"}
   }
 } as const;
 
-const topics = ["自我成长", "爱情关系", "事业发展", "重要决策"];
+
 const topicValues = ["Personal growth", "Love", "Career", "Decision"];
-const positions: Record<string, string> = { Past: "过去", Present: "现在", Future: "未来" };
+
 
 const majorNamesZh: Record<string, string> = {
   "The Fool":"愚者", "The Magician":"魔术师", "The High Priestess":"女祭司", "The Empress":"皇后",
@@ -66,7 +68,11 @@ function displayCardName(name: string) {
 }
 
 export default function Home() {
-  const [language, setLanguage] = useState<Language>("zh");\n  useEffect(() => { const saved = window.localStorage.getItem("arcana-language"); if (saved === "en" || saved === "zh") setLanguage(saved); }, []);\n  useEffect(() => { document.documentElement.lang = language === "zh" ? "zh-CN" : "en"; window.localStorage.setItem("arcana-language", language); }, [language]);\n  const t = copy[language];\n  const [question, setQuestion] = useState("");
+  const [language, setLanguage] = useState<Language>("zh");
+  useEffect(() => { const saved = window.localStorage.getItem("arcana-language"); if (saved === "en" || saved === "zh") setLanguage(saved); }, []);
+  useEffect(() => { document.documentElement.lang = language === "zh" ? "zh-CN" : "en"; window.localStorage.setItem("arcana-language", language); }, [language]);
+  const t = copy[language];\n  const topics = t.topics;
+  const [question, setQuestion] = useState("");
   const [topic, setTopic] = useState("Personal growth");
   const [cards, setCards] = useState<DrawnCard[]>([]);
   const [interpretation, setInterpretation] = useState<Interpretation | null>(null);
@@ -158,17 +164,17 @@ export default function Home() {
   return (
     <main className="shell">
       <nav className="nav"><a className="brand" href="/">ARCANA</a><div style={{display:"flex",alignItems:"center",gap:16}}><span className="nav-note">{t.tagline}</span><button className="topic" onClick={() => setLanguage(language === "zh" ? "en" : "zh")}>{language === "zh" ? "EN" : "中文"}</button><button className="topic" onClick={() => { setHistoryOpen(!historyOpen); if (!historyOpen) void loadHistory(); }}>{t.history}</button></div></nav>
-      {historyOpen && <section className="reading"><div className="panel"><div className="eyebrow">{t.historyEyebrow}</div><h3>{t.historyTitle}</h3>{historyLoading ? <p className="lead">正在加载…</p> : history.length === 0 ? <p className="lead">暂时没有可查看的记录。完成一次抽牌并配置数据库后，记录会保存在这里。</p> : <div>{history.map(item => <button key={item.id} onClick={() => openHistoryEntry(item.id)} style={{display:"block",width:"100%",textAlign:"left",padding:"14px 0",background:"transparent",border:0,borderTop:"1px solid var(--border)",color:"var(--fg)",cursor:"pointer"}}><strong>{item.question || t.noQuestion}</strong><span style={{display:"block",fontSize:12,color:"var(--muted)",marginTop:5}}>{new Date(item.created_at).toLocaleString()} · {(item.cards || []).map(card => displayCardName(card.name)).join(" / ")}</span></button>)}</div>}</div></section>}
+      {historyOpen && <section className="reading"><div className="panel"><div className="eyebrow">{t.historyEyebrow}</div><h3>{t.historyTitle}</h3>{historyLoading ? <p className="lead">{t.loadingHistory}</p> : history.length === 0 ? <p className="lead">{t.emptyHistory}</p> : <div>{history.map(item => <button key={item.id} onClick={() => openHistoryEntry(item.id)} style={{display:"block",width:"100%",textAlign:"left",padding:"14px 0",background:"transparent",border:0,borderTop:"1px solid var(--border)",color:"var(--fg)",cursor:"pointer"}}><strong>{item.question || t.noQuestion}</strong><span style={{display:"block",fontSize:12,color:"var(--muted)",marginTop:5}}>{new Date(item.created_at).toLocaleString()} · {(item.cards || []).map(card => displayCardName(card.name)).join(" / ")}</span></button>)}</div>}</div></section>}
       <section className="hero">
         <div className="eyebrow">{t.heroEyebrow}</div>
-        <h1>有时，答案始于<br/> <span>换一个角度看见自己。</span></h1>
-        <p className="lead">深呼吸，写下你正在思考的问题。让塔罗牌为你提供新的视角，帮助你梳理真正重要的事。</p>
+        <h1>{t.heroTitle}<br/> <span>{t.heroHighlight}</span></h1>
+        <p className="lead">{t.intro}</p>
         <div className="panel">
-          <label htmlFor="question">此刻，你想探索什么？</label>
-          <textarea id="question" value={question} onChange={e => setQuestion(e.target.value)} maxLength={600} placeholder="写下一个问题、一份心愿，或最近一直萦绕在你心头的事情……" />
+          <label htmlFor="question">{t.questionLabel}</label>
+          <textarea id="question" value={question} onChange={e => setQuestion(e.target.value)} maxLength={600} placeholder={t.questionPlaceholder} />
           <div className="actions">
             <div className="topics">{topics.map((item, i) => <button key={item} className={topic === topicValues[i] ? "topic active" : "topic"} onClick={() => setTopic(topicValues[i])}>{item}</button>)}</div>
-            <button className="primary" onClick={drawCards} disabled={loading}>{loading ? "正在抽牌…" : "抽取三张牌  →"}</button>
+            <button className="primary" onClick={drawCards} disabled={loading}>{loading ? t.drawing : t.draw}</button>
           </div>
           {error && <p role="alert" style={{color:"#e9a6a6",fontSize:13}}>{error}</p>}
         </div>
@@ -176,7 +182,7 @@ export default function Home() {
       {cards.length > 0 && <section className="reading" aria-live="polite">
         <div className="eyebrow" style={{textAlign:"center",marginBottom:18}}>{t.spread}</div>
         <div className="cards">{cards.map(card => <article className="card" key={card.id}>
-          <div className="position">{positions[card.position] || card.position}</div><div className="symbol">✧</div>
+          <div className="position">{t.positions[card.position as keyof typeof t.positions] || card.position}</div><div className="symbol">✧</div>
           <h3>{displayCardName(card.name)}</h3><p>{card.orientation === "upright" ? t.upright : t.reversed} · {card.keywords.join(" · ")}</p>
         </article>)}</div>
       </section>}
@@ -185,7 +191,7 @@ export default function Home() {
           <div className="eyebrow">{t.aiTitle}</div>
           <h2 style={{fontFamily:"'Playfair Display',serif",fontWeight:500}}>{interpretation.summary}</h2>
           {interpretation.card_interpretations.map(item => <div key={item.card_id} style={{borderTop:"1px solid var(--border)",padding:"14px 0"}}>
-            <strong>{positions[item.position] || item.position}</strong>
+            <strong>{t.positions[item.position as keyof typeof t.positions] || item.position}</strong>
             <p className="lead" style={{textAlign:"left",fontSize:14}}>{item.interpretation}</p>
           </div>)}
           <h3>{t.relationships}</h3><p className="lead" style={{textAlign:"left",fontSize:14}}>{interpretation.relationships}</p>
@@ -193,18 +199,18 @@ export default function Home() {
           <h3>{t.guidance}</h3><ul>{interpretation.guidance.map((item,i) => <li key={i} style={{margin:"8px 0",color:"var(--muted)"}}>{item}</li>)}</ul>
           <h3>{t.reflection}</h3><ul>{interpretation.reflection_questions.map((item,i) => <li key={i} style={{margin:"8px 0",color:"var(--muted)"}}>{item}</li>)}</ul>
           <p style={{color:"var(--muted)",fontSize:12}}>{interpretation.disclaimer}</p>
-        </div> : <p style={{textAlign:"center",color:"var(--muted)",fontSize:13,marginTop:18}}>{aiMode === "fallback" ? "AI 暂时无法响应，牌已成功抽取。请稍后重试解读。" : "AI 解读服务尚未配置，当前展示抽牌结果。"}</p>}
+        </div> : <p style={{textAlign:"center",color:"var(--muted)",fontSize:13,marginTop:18}}>{aiMode === "fallback" ? t.aiUnavailable : t.aiNotConfigured}</p>}
       </section>}
       {cards.length > 0 && <section className="reading">
         <div className="panel" style={{marginTop:22}}>
           <div className="eyebrow">{t.continue}</div>
           <h3>{t.followupTitle}</h3>
-          <textarea value={followupQuestion} onChange={e => setFollowupQuestion(e.target.value)} maxLength={600} placeholder="基于这次牌阵继续提问……" />
+          <textarea value={followupQuestion} onChange={e => setFollowupQuestion(e.target.value)} maxLength={600} placeholder={t.followupPlaceholder} />
           <button className="primary" onClick={submitFollowup} disabled={followupLoading || !readingId || !followupQuestion.trim()}>
-            {followupLoading ? "正在思考…" : "继续追问 →"}
+            {followupLoading ? t.thinking : t.ask}
           </button>
           {followupError && <p role="alert" style={{color:"#e9a6a6",fontSize:13}}>{followupError}</p>}
-          {followupHistory.map(item => <div key={item.id} style={{borderTop:"1px solid var(--border)",marginTop:18,paddingTop:16}}><p style={{color:"var(--gold)",fontSize:13}}>你的追问：{item.question}</p><p className="lead" style={{textAlign:"left",fontSize:14,whiteSpace:"pre-wrap"}}>{item.answer?.answer}</p>{item.answer?.reflection_questions?.map((q,i) => <p key={i} style={{color:"var(--muted)",fontSize:13}}>· {q}</p>)}</div>)}
+          {followupHistory.map(item => <div key={item.id} style={{borderTop:"1px solid var(--border)",marginTop:18,paddingTop:16}}><p style={{color:"var(--gold)",fontSize:13}}>{t.yourQuestion}{item.question}</p><p className="lead" style={{textAlign:"left",fontSize:14,whiteSpace:"pre-wrap"}}>{item.answer?.answer}</p>{item.answer?.reflection_questions?.map((q,i) => <p key={i} style={{color:"var(--muted)",fontSize:13}}>· {q}</p>)}</div>)}
           {followupAnswer && <div style={{borderTop:"1px solid var(--border)",marginTop:18,paddingTop:16}}>
             <p className="lead" style={{textAlign:"left",fontSize:14,whiteSpace:"pre-wrap"}}>{followupAnswer.answer}</p>
             {followupAnswer.reflection_questions.length > 0 && <ul>{followupAnswer.reflection_questions.map((item,i) => <li key={i} style={{margin:"8px 0",color:"var(--muted)"}}>{item}</li>)}</ul>}
@@ -212,7 +218,7 @@ export default function Home() {
           {!readingId && <p style={{color:"var(--muted)",fontSize:12}}>配置数据库后即可保存牌阵并使用连续追问。</p>}
         </div>
       </section>}
-      <footer className="foot">Arcana 用于自我探索与娱乐，不构成医疗、法律、财务或其他专业建议。<br/>© {new Date().getFullYear()} Arcana</footer>
+      <footer className="foot">{t.footer}<br/>© {new Date().getFullYear()} Arcana</footer>
     </main>
   );
 }

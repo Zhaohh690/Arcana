@@ -4,8 +4,9 @@ import { useState } from "react";
 
 type DrawnCard = { id: string; name: string; position: string; orientation: "upright" | "reversed"; keywords: string[] };
 
-const topics = ["Personal growth", "Love", "Career", "Decision"];
-const positions = ["Past", "Present", "Future"];
+const topics = ["自我成长", "爱情关系", "事业发展", "重要决策"];
+const topicValues = ["Personal growth", "Love", "Career", "Decision"];
+const positions: Record<string, string> = { Past: "过去", Present: "现在", Future: "未来" };
 
 export default function Home() {
   const [question, setQuestion] = useState("");
@@ -22,38 +23,38 @@ export default function Home() {
         body: JSON.stringify({ question, topic })
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Unable to draw cards.");
+      if (!response.ok) throw new Error(data.error || "抽牌暂时不可用，请稍后重试。");
       setCards(data.cards);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong.");
+      setError(e instanceof Error ? e.message : "发生未知错误。");
     } finally { setLoading(false); }
   }
 
   return (
     <main className="shell">
-      <nav className="nav"><a className="brand" href="/">ARCANA</a><span className="nav-note">A MOMENT OF CLARITY</span></nav>
+      <nav className="nav"><a className="brand" href="/">ARCANA</a><span className="nav-note">给思绪一个新的视角</span></nav>
       <section className="hero">
-        <div className="eyebrow">Your personal tarot companion</div>
-        <h1>Sometimes, clarity begins<br/> with <span>a different perspective.</span></h1>
-        <p className="lead">Take a breath. Bring the question on your mind. Let the cards offer a new way to see what matters.</p>
+        <div className="eyebrow">你的 AI 塔罗陪伴者</div>
+        <h1>有时，答案始于<br/> <span>换一个角度看见自己。</span></h1>
+        <p className="lead">深呼吸，写下你正在思考的问题。让塔罗牌为你提供新的视角，帮助你梳理真正重要的事。</p>
         <div className="panel">
-          <label htmlFor="question">What would you like to explore?</label>
-          <textarea id="question" value={question} onChange={e => setQuestion(e.target.value)} maxLength={600} placeholder="Write a question, intention, or something you have been thinking about..." />
+          <label htmlFor="question">此刻，你想探索什么？</label>
+          <textarea id="question" value={question} onChange={e => setQuestion(e.target.value)} maxLength={600} placeholder="写下一个问题、一份心愿，或最近一直萦绕在你心头的事情……" />
           <div className="actions">
-            <div className="topics">{topics.map(item => <button key={item} className={topic === item ? "topic active" : "topic"} onClick={() => setTopic(item)}>{item}</button>)}</div>
-            <button className="primary" onClick={drawCards} disabled={loading}>{loading ? "Drawing..." : "Draw three cards  →"}</button>
+            <div className="topics">{topics.map((item, i) => <button key={item} className={topic === topicValues[i] ? "topic active" : "topic"} onClick={() => setTopic(topicValues[i])}>{item}</button>)}</div>
+            <button className="primary" onClick={drawCards} disabled={loading}>{loading ? "正在抽牌…" : "抽取三张牌  →"}</button>
           </div>
           {error && <p role="alert" style={{color:"#e9a6a6",fontSize:13}}>{error}</p>}
         </div>
       </section>
       {cards.length > 0 && <section className="reading" aria-live="polite">
-        <div className="eyebrow" style={{textAlign:"center",marginBottom:18}}>Your three-card spread</div>
+        <div className="eyebrow" style={{textAlign:"center",marginBottom:18}}>你的三张牌阵</div>
         <div className="cards">{cards.map(card => <article className="card" key={card.id}>
-          <div className="position">{card.position}</div><div className="symbol">✧</div>
-          <h3>{card.name}</h3><p>{card.orientation === "upright" ? "Upright" : "Reversed"} · {card.keywords.join(" · ")}</p>
+          <div className="position">{positions[card.position] || card.position}</div><div className="symbol">✧</div>
+          <h3>{card.name}</h3><p>{card.orientation === "upright" ? "正位" : "逆位"} · {card.keywords.join(" · ")}</p>
         </article>)}</div>
       </section>}
-      <footer className="foot">Arcana is a tool for self-reflection and entertainment, not a substitute for professional medical, legal, or financial advice.<br/>© {new Date().getFullYear()} Arcana</footer>
+      <footer className="foot">Arcana 用于自我探索与娱乐，不构成医疗、法律、财务或其他专业建议。<br/>© {new Date().getFullYear()} Arcana</footer>
     </main>
   );
 }

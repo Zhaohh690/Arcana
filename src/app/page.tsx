@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type DrawnCard = { id: string; name: string; position: string; orientation: "upright" | "reversed"; keywords: string[] };
 type Interpretation = { summary: string; card_interpretations: { card_id: string; position: string; interpretation: string }[]; relationships: string; overall_interpretation: string; guidance: string[]; reflection_questions: string[]; disclaimer: string };
+type HistoryEntry = { id: string; question: string; topic: string; cards: DrawnCard[]; interpretation: Interpretation | null; ai_mode: string; created_at: string };
 
 const topics = ["自我成长", "爱情关系", "事业发展", "重要决策"];
 const topicValues = ["Personal growth", "Love", "Career", "Decision"];
@@ -22,6 +23,45 @@ export default function Home() {
   const [followupAnswer, setFollowupAnswer] = useState<{ answer: string; reflection_questions: string[] } | null>(null);
   const [followupLoading, setFollowupLoading] = useState(false);
   const [followupError, setFollowupError] = useState("");
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(false);
+
+
+  async function loadHistory() {
+    setHistoryLoading(true);
+    try {
+      const response = await fetch("/api/v1/readings", { cache: "no-store" });
+      if (!response.ok) return;
+      const data = await response.json();
+      setHistory(Array.isArray(data.readings) ? data.readings : []);
+    } catch {
+      // History is optional until database setup is complete.
+    } finally {
+      setHistoryLoading(false);
+    }
+  }
+
+  useEffect(() => { void loadHistory(); }, []);
+
+  async function openHistoryEntry(id: string) {
+    setError(""); setFollowupError(""); setFollowupAnswer(null);
+    try {
+      const response = await fetch("/api/v1/readings/" + id, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "无法读取这次牌阵。");
+      const reading = data.reading;
+      setReadingId(reading.id);
+      setQuestion(reading.question || "");
+      setTopic(reading.topic || "Personal growth");
+      setCards(reading.cards || []);
+      setInterpretation(reading.interpretation || null);
+      setAiMode(reading.ai_mode || "unconfigured");
+      setHistoryOpen(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "无法读取这次牌阵。");
+    }
+  }
 
   async function drawCards() {
     setLoading(true); setError(""); setCards([]); setInterpretation(null); setReadingId(""); setFollowupAnswer(null); setFollowupError("");
@@ -33,6 +73,7 @@ export default function Home() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "抽牌暂时不可用，请稍后重试。");
       setCards(data.cards); setInterpretation(data.interpretation || null); setAiMode(data.ai_mode || "unconfigured"); setReadingId(data.reading_id || "");
+      if (data.persistence === "saved") void loadHistory();
     } catch (e) {
       setError(e instanceof Error ? e.message : "发生未知错误。");
     } finally { setLoading(false); }
@@ -58,7 +99,8 @@ export default function Home() {
 
   return (
     <main className="shell">
-      <nav className="nav"><a className="brand" href="/">ARCANA</a><span className="nav-note">给思绪一个新的视角</span></nav>
+      <nav className="nav"><a className="brand" href="/">ARCANA</a><div style={{display:"flex",alignItems:"center",gap:16}}><span className="nav-note">给思绪一个新的视角</span><button className="topic" onClick={() => { setHistoryOpen(!historyOpen); if (!historyOpen) void loadHistory(); }}>历史记录</button></div></nav>
+      {historyOpen && <section className="reading"><div className="panel"><div className="eyebrow">你的探索记录</div><h3>历史牌阵</h3>{historyLoading ? <p className="lead">正在加载…</p> : history.length === 0 ? <p className="lead">暂时没有可查看的记录。完成一次抽牌并配置数据库后，记录会保存在这里。</p> : <div>{history.map(item => <button key={item.id} onClick={() => openHistoryEntry(item.id)} style={{display:"block",width:"100%",textAlign:"left",padding:"14px 0",background:"transparent",border:0,borderTop:"1px solid var(--border)",color:"var(--foreground)",cursor:"pointer"}}><strong>{item.question || "一次自我探索"}</strong><span style={{display:"block",fontSize:12,color:"var(--muted)",marginTop:5}}>{new Date(item.created_at).toLocaleString()} · {(item.cards || []).map(card => card.name).join(" / ")}</span></button>)}</div>}</div></section>}
       <section className="hero">
         <div className="eyebrow">你的 AI 塔罗陪伴者</div>
         <h1>有时，答案始于<br/> <span>换一个角度看见自己。</span></h1>

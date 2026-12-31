@@ -191,7 +191,7 @@ export default function Home() {
       <section className="reading">
         <div className="panel" style={{marginBottom:22}}>
           <div className="eyebrow">{t.daily}</div><h3>{t.dailyTitle}</h3>
-          <button className="primary" onClick={revealDailyCard} disabled={dailyLoading}>{dailyLoading ? t.dailyLoading : t.dailyButton}</button>
+          <button className="primary" onClick={() => revealDailyCard()} disabled={dailyLoading}>{dailyLoading ? t.dailyLoading : t.dailyButton}</button>
           {dailyError && <p role="alert" style={{color:"#e9a6a6",fontSize:13}}>{dailyError}</p>}
           {dailyCard && <div style={{borderTop:"1px solid var(--border)",marginTop:18,paddingTop:16}}>
             <div className="eyebrow">{dailyCard.date}</div>

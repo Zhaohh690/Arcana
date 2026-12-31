@@ -26,7 +26,7 @@ export async function GET(request: Request, context: { params: { id: string } })
             'question', f.question,
             'answer', f.answer,
             'created_at', f.created_at
-          )) FILTER (WHERE f.id IS NOT NULL),
+          ) ORDER BY f.created_at ASC) FILTER (WHERE f.id IS NOT NULL),
           '[]'::json
         ) AS followups
       FROM readings r

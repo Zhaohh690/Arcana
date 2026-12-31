@@ -7,7 +7,8 @@ import { getSql, hashOwnerToken, ownerFromRequest } from "@/lib/db";
 export const runtime = "nodejs";
 
 const inputSchema = z.object({
-  question: z.string().trim().min(1).max(600)
+  question: z.string().trim().min(1).max(600),
+  language: z.enum(["zh", "en"]).default("zh")
 });
 
 export async function POST(request: Request, context: { params: { id: string } }) {
@@ -53,6 +54,7 @@ export async function POST(request: Request, context: { params: { id: string } }
     const answer = await answerFollowup({
       question: reading.question,
       topic: reading.topic,
+      language: input.data.language,
       cards: reading.cards,
       interpretation: reading.interpretation,
       followupQuestion: input.data.question

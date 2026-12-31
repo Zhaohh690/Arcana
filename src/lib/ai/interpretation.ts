@@ -65,6 +65,10 @@ export async function interpretReading(input: {
     if (JSON.stringify(returnedIds) !== JSON.stringify(expectedIds)) {
       throw new Error("AI response changed the supplied card set");
     }
+    const returnedPositions = new Map(parsed.data.card_interpretations.map(card => [card.card_id, card.position]));
+    if (!input.cards.every(card => returnedPositions.get(card.id) === card.position)) {
+      throw new Error("AI response changed the supplied card positions");
+    }
     return parsed.data;
   } finally {
     clearTimeout(timeout);

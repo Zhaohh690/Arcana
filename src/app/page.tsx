@@ -17,9 +17,14 @@ export default function Home() {
   const [aiMode, setAiMode] = useState("unconfigured");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [readingId, setReadingId] = useState("");
+  const [followupQuestion, setFollowupQuestion] = useState("");
+  const [followupAnswer, setFollowupAnswer] = useState<{ answer: string; reflection_questions: string[] } | null>(null);
+  const [followupLoading, setFollowupLoading] = useState(false);
+  const [followupError, setFollowupError] = useState("");
 
   async function drawCards() {
-    setLoading(true); setError(""); setCards([]); setInterpretation(null);
+    setLoading(true); setError(""); setCards([]); setInterpretation(null); setReadingId(""); setFollowupAnswer(null); setFollowupError("");
     try {
       const response = await fetch("/api/v1/readings", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -27,10 +32,28 @@ export default function Home() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "抽牌暂时不可用，请稍后重试。");
-      setCards(data.cards); setInterpretation(data.interpretation || null); setAiMode(data.ai_mode || "unconfigured");
+      setCards(data.cards); setInterpretation(data.interpretation || null); setAiMode(data.ai_mode || "unconfigured"); setReadingId(data.reading_id || "");
     } catch (e) {
       setError(e instanceof Error ? e.message : "发生未知错误。");
     } finally { setLoading(false); }
+  }
+
+
+  async function submitFollowup() {
+    if (!readingId || !followupQuestion.trim()) return;
+    setFollowupLoading(true); setFollowupError(""); setFollowupAnswer(null);
+    try {
+      const response = await fetch("/api/v1/readings/" + readingId + "/followups", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: followupQuestion })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "追问暂时无法完成，请稍后再试。");
+      setFollowupAnswer(data.followup.answer);
+      setFollowupQuestion("");
+    } catch (e) {
+      setFollowupError(e instanceof Error ? e.message : "发生未知错误。");
+    } finally { setFollowupLoading(false); }
   }
 
   return (
@@ -71,6 +94,22 @@ export default function Home() {
           <h3>留给自己的问题</h3><ul>{interpretation.reflection_questions.map((item,i) => <li key={i} style={{margin:"8px 0",color:"var(--muted)"}}>{item}</li>)}</ul>
           <p style={{color:"var(--muted)",fontSize:12}}>{interpretation.disclaimer}</p>
         </div> : <p style={{textAlign:"center",color:"var(--muted)",fontSize:13,marginTop:18}}>{aiMode === "fallback" ? "AI 暂时无法响应，牌已成功抽取。请稍后重试解读。" : "AI 解读服务尚未配置，当前展示抽牌结果。"}</p>}
+      </section>}
+      {cards.length > 0 && <section className="reading">
+        <div className="panel" style={{marginTop:22}}>
+          <div className="eyebrow">继续探索</div>
+          <h3>你还想深入了解什么？</h3>
+          <textarea value={followupQuestion} onChange={e => setFollowupQuestion(e.target.value)} maxLength={600} placeholder="基于这次牌阵继续提问……" />
+          <button className="primary" onClick={submitFollowup} disabled={followupLoading || !readingId || !followupQuestion.trim()}>
+            {followupLoading ? "正在思考…" : "继续追问 →"}
+          </button>
+          {followupError && <p role="alert" style={{color:"#e9a6a6",fontSize:13}}>{followupError}</p>}
+          {followupAnswer && <div style={{borderTop:"1px solid var(--border)",marginTop:18,paddingTop:16}}>
+            <p className="lead" style={{textAlign:"left",fontSize:14,whiteSpace:"pre-wrap"}}>{followupAnswer.answer}</p>
+            {followupAnswer.reflection_questions.length > 0 && <ul>{followupAnswer.reflection_questions.map((item,i) => <li key={i} style={{margin:"8px 0",color:"var(--muted)"}}>{item}</li>)}</ul>}
+          </div>}
+          {!readingId && <p style={{color:"var(--muted)",fontSize:12}}>配置数据库后即可保存牌阵并使用连续追问。</p>}
+        </div>
       </section>}
       <footer className="foot">Arcana 用于自我探索与娱乐，不构成医疗、法律、财务或其他专业建议。<br/>© {new Date().getFullYear()} Arcana</footer>
     </main>

@@ -97,11 +97,11 @@ export default function Home() {
 
 
 
-  async function revealDailyCard() {
+  async function revealDailyCard(selectedLanguage: Language = language) {
     setDailyLoading(true); setDailyError("");
     try {
       const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-      const response = await fetch("/api/v1/daily?language=" + language + "&timezone=" + encodeURIComponent(timezone), { cache: "no-store" });
+      const response = await fetch("/api/v1/daily?language=" + selectedLanguage + "&timezone=" + encodeURIComponent(timezone), { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || t.unknownError);
       setDailyCard(data);
@@ -185,7 +185,7 @@ export default function Home() {
 
   return (
     <main className="shell">
-      <nav className="nav"><a className="brand" href="/">ARCANA</a><div style={{display:"flex",alignItems:"center",gap:16}}><span className="nav-note">{t.tagline}</span><button className="topic" onClick={() => setLanguage(language === "zh" ? "en" : "zh")}>{language === "zh" ? "EN" : "中文"}</button><button className="topic" onClick={() => { setHistoryOpen(!historyOpen); if (!historyOpen) void loadHistory(); }}>{t.history}</button></div></nav>
+      <nav className="nav"><a className="brand" href="/">ARCANA</a><div style={{display:"flex",alignItems:"center",gap:16}}><span className="nav-note">{t.tagline}</span><button className="topic" onClick={() => { const nextLanguage = language === "zh" ? "en" : "zh"; setLanguage(nextLanguage); if (dailyCard) void revealDailyCard(nextLanguage); }}>{language === "zh" ? "EN" : "中文"}</button><button className="topic" onClick={() => { setHistoryOpen(!historyOpen); if (!historyOpen) void loadHistory(); }}>{t.history}</button></div></nav>
       {historyOpen && <section className="reading"><div className="panel"><div className="eyebrow">{t.historyEyebrow}</div><h3>{t.historyTitle}</h3>{historyLoading ? <p className="lead">{t.loadingHistory}</p> : history.length === 0 ? <p className="lead">{t.emptyHistory}</p> : <div>{history.map(item => <button key={item.id} onClick={() => openHistoryEntry(item.id)} style={{display:"block",width:"100%",textAlign:"left",padding:"14px 0",background:"transparent",border:0,borderTop:"1px solid var(--border)",color:"var(--fg)",cursor:"pointer"}}><strong>{item.question || t.noQuestion}</strong><span style={{display:"block",fontSize:12,color:"var(--muted)",marginTop:5}}>{new Date(item.created_at).toLocaleString()} · {(item.cards || []).map(card => displayCardName(card.name, language)).join(" / ")}</span></button>)}</div>}</div></section>}
 
       <section className="reading">

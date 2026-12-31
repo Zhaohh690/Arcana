@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 
-type DrawnCard = { id: string; name: string; position: string; orientation: "upright" | "reversed"; keywords: string[] };\ntype Interpretation = { summary: string; card_interpretations: { card_id: string; position: string; interpretation: string }[]; relationships: string; overall_interpretation: string; guidance: string[]; reflection_questions: string[]; disclaimer: string };
+type DrawnCard = { id: string; name: string; position: string; orientation: "upright" | "reversed"; keywords: string[] };
+type Interpretation = { summary: string; card_interpretations: { card_id: string; position: string; interpretation: string }[]; relationships: string; overall_interpretation: string; guidance: string[]; reflection_questions: string[]; disclaimer: string };
 
 const topics = ["自我成长", "爱情关系", "事业发展", "重要决策"];
 const topicValues = ["Personal growth", "Love", "Career", "Decision"];
@@ -11,7 +12,9 @@ const positions: Record<string, string> = { Past: "过去", Present: "现在", F
 export default function Home() {
   const [question, setQuestion] = useState("");
   const [topic, setTopic] = useState("Personal growth");
-  const [cards, setCards] = useState<DrawnCard[]>([]);\n  const [interpretation, setInterpretation] = useState<Interpretation | null>(null);\n  const [aiMode, setAiMode] = useState("unconfigured");
+  const [cards, setCards] = useState<DrawnCard[]>([]);
+  const [interpretation, setInterpretation] = useState<Interpretation | null>(null);
+  const [aiMode, setAiMode] = useState("unconfigured");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 

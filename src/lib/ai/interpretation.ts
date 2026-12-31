@@ -83,6 +83,7 @@ export async function answerFollowup(input: {
   topic: string;
   cards: Array<{ id: string; name: string; position: string; orientation: string; keywords: string[] }>;
   interpretation: unknown;
+  previousFollowups?: Array<{ question: string; answer: unknown }>;
 }): Promise<{ answer: string; reflection_questions: string[] } | null> {
   const { AI_BASE_URL, AI_API_KEY, AI_MODEL } = process.env;
   if (!AI_BASE_URL || !AI_API_KEY || !AI_MODEL) return null;
@@ -113,6 +114,7 @@ export async function answerFollowup(input: {
               topic: input.topic,
               fixed_cards: input.cards,
               original_interpretation: input.interpretation,
+              previous_followups: input.previousFollowups || [],
               followup_question: input.followupQuestion
             })
           }

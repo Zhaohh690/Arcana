@@ -8,7 +8,8 @@ export const runtime = "nodejs";
 
 const inputSchema = z.object({
   question: z.string().trim().max(600).default(""),
-  topic: z.enum(["Personal growth", "Love", "Career", "Decision"]).default("Personal growth")
+  topic: z.enum(["Personal growth", "Love", "Career", "Decision"]).default("Personal growth"),
+  language: z.enum(["zh", "en"]).default("zh")
 });
 
 const major = [
@@ -75,6 +76,7 @@ export async function POST(request: Request) {
       interpretation = await interpretReading({
         question: parsed.data.question,
         topic: parsed.data.topic,
+        language: parsed.data.language,
         cards
       });
       ai_mode = interpretation ? "live" : "fallback";

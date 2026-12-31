@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { interpretReading } from "@/lib/ai/interpretation";
+import { attachOwnerCookie, getSql, hashOwnerToken, ownerFromRequest } from "@/lib/db";
 
 export const runtime = "nodejs";
 
@@ -29,6 +30,30 @@ const deck = [
   ...major.map((c, i) => ({ id: "MAJ-" + String(i).padStart(2,"0"), name: c[0], keywords: [...c[1]] })),
   ...suits.flatMap(suit => ranks.map((rank, i) => ({ id: suit.key.slice(0,3).toUpperCase() + "-" + String(i+1).padStart(2,"0"), name: rank + " of " + suit.key, keywords: [...suit.words] })))
 ];
+
+export async function GET(request: Request) {
+  if (!process.env.DATABASE_URL) {
+    return NextResponse.json({ readings: [], persistence: "not_configured" });
+  }
+
+  const owner = ownerFromRequest(request);
+  if (owner.isNew) return NextResponse.json({ readings: [], persistence: "ready" });
+
+  try {
+    const sql = getSql();
+    const readings = await sql`
+      SELECT id, question, topic, cards, interpretation, ai_mode, created_at
+      FROM readings
+      WHERE owner_token_hash = ${hashOwnerToken(owner.token)}
+      ORDER BY created_at DESC
+      LIMIT 50
+    `;
+    return NextResponse.json({ readings, persistence: "ready" });
+  } catch (error) {
+    console.error("Arcana history lookup failed:", error);
+    return NextResponse.json({ error: "Unable to load reading history." }, { status: 500 });
+  }
+}
 
 export async function POST(request: Request) {
   const parsed = inputSchema.safeParse(await request.json().catch(() => null));
@@ -59,13 +84,45 @@ export async function POST(request: Request) {
     }
   }
 
-  return NextResponse.json({
-    reading_id: randomUUID(),
+  const readingId = randomUUID();
+  let persistence: "saved" | "not_configured" | "unavailable" = "not_configured";
+  let owner: ReturnType<typeof ownerFromRequest> | null = null;
+
+  if (process.env.DATABASE_URL) {
+    owner = ownerFromRequest(request);
+    try {
+      const sql = getSql();
+      await sql`
+        INSERT INTO readings (
+          id, owner_token_hash, question, topic, cards, interpretation, ai_mode
+        ) VALUES (
+          ${readingId}::uuid,
+          ${hashOwnerToken(owner.token)},
+          ${parsed.data.question},
+          ${parsed.data.topic},
+          ${JSON.stringify(cards)}::jsonb,
+          ${interpretation ? JSON.stringify(interpretation) : null}::jsonb,
+          ${ai_mode}
+        )
+      `;
+      persistence = "saved";
+    } catch (error) {
+      console.error("Arcana reading persistence failed:", error);
+      persistence = "unavailable";
+    }
+  }
+
+  const response = NextResponse.json({
+    reading_id: readingId,
     question: parsed.data.question,
     topic: parsed.data.topic,
     cards,
     interpretation,
     ai_mode,
+    persistence,
     message: interpretation ? "Your reading is ready." : "Your cards are drawn. AI interpretation is not available yet."
   });
+  return owner && persistence === "saved"
+    ? attachOwnerCookie(response, owner.token, owner.isNew)
+    : response;
 }

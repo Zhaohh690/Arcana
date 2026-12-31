@@ -40,6 +40,16 @@ export async function POST(request: Request, context: { params: { id: string } }
       interpretation: unknown;
     };
 
+    const recent = await sql`
+      SELECT COUNT(*)::int AS count
+      FROM followups
+      WHERE reading_id = ${reading.id}::uuid
+        AND created_at > NOW() - INTERVAL '1 hour'
+    `;
+    if (Number(recent[0]?.count || 0) >= 8) {
+      return NextResponse.json({ error: "这次牌阵的追问次数已达到每小时上限，请稍后再试。" }, { status: 429 });
+    }
+
     const answer = await answerFollowup({
       question: reading.question,
       topic: reading.topic,

@@ -25,10 +25,13 @@ export async function POST(request: Request, context: { params: { id: string } }
 
   try {
     const sql = getSql();
-    const rows = await sql.query(
-      "SELECT id, question, topic, cards, interpretation FROM readings WHERE id = $1::uuid AND owner_token_hash = $2 LIMIT 1",
-      [id.data, hashOwnerToken(owner.token)]
-    );
+    const rows = await sql`
+      SELECT id, question, topic, cards, interpretation
+      FROM readings
+      WHERE id = ${id.data}::uuid
+        AND owner_token_hash = ${hashOwnerToken(owner.token)}
+      LIMIT 1
+    `;
     if (!rows.length) return NextResponse.json({ error: "Reading not found." }, { status: 404 });
 
     const reading = rows[0] as {
@@ -47,10 +50,16 @@ export async function POST(request: Request, context: { params: { id: string } }
     if (!answer) return NextResponse.json({ error: "AI interpretation is not configured yet." }, { status: 503 });
 
     const followupId = randomUUID();
-    const inserted = await sql.query(
-      "INSERT INTO followups (id, reading_id, question, answer) VALUES ($1::uuid, $2::uuid, $3, $4::jsonb) RETURNING id, reading_id, question, answer, created_at",
-      [followupId, reading.id, input.data.question, JSON.stringify(answer)]
-    );
+    const inserted = await sql`
+      INSERT INTO followups (id, reading_id, question, answer)
+      VALUES (
+        ${followupId}::uuid,
+        ${reading.id}::uuid,
+        ${input.data.question},
+        ${JSON.stringify(answer)}::jsonb
+      )
+      RETURNING id, reading_id, question, answer, created_at
+    `;
     return NextResponse.json({ followup: inserted[0] }, { status: 201 });
   } catch (error) {
     console.error("Arcana follow-up failed:", error);

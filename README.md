@@ -41,6 +41,7 @@ The app creates an anonymous, random owner token in an HttpOnly, SameSite=Lax co
 - `POST /api/v1/readings` — draw three unique cards, request an AI interpretation, and save the reading when the database is configured
 - `GET /api/v1/readings` — list the current anonymous owner's latest 50 readings
 - `GET /api/v1/readings/[id]` — retrieve one owned reading and its follow-up records
+- `POST /api/v1/readings/[id]/followups` — ask a follow-up using the original fixed cards; the question and answer are saved to the reading
 
 ## Deploy
 Connect this repository to Netlify. Build command: `npm run build`. Do not configure a static publish directory; let Netlify's Next.js adapter handle the build output.

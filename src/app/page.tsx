@@ -75,7 +75,7 @@ export default function Home() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "抽牌暂时不可用，请稍后重试。");
-      setCards(data.cards); setInterpretation(data.interpretation || null); setAiMode(data.ai_mode || "unconfigured"); setReadingId(data.reading_id || ""); setFollowupHistory([]);
+      setCards(data.cards); setInterpretation(data.interpretation || null); setAiMode(data.ai_mode || "unconfigured"); setReadingId(data.persistence === "saved" ? (data.reading_id || "") : ""); setFollowupHistory([]);
       if (data.persistence === "saved") void loadHistory();
     } catch (e) {
       setError(e instanceof Error ? e.message : "发生未知错误。");

@@ -54,6 +54,21 @@ export default function Home() {
           <h3>{card.name}</h3><p>{card.orientation === "upright" ? "正位" : "逆位"} · {card.keywords.join(" · ")}</p>
         </article>)}</div>
       </section>}
+      {cards.length > 0 && <section className="reading">
+        {interpretation ? <div className="panel" style={{marginTop:22}}>
+          <div className="eyebrow">AI 深度解读</div>
+          <h2 style={{fontFamily:"'Playfair Display',serif",fontWeight:500}}>{interpretation.summary}</h2>
+          {interpretation.card_interpretations.map(item => <div key={item.card_id} style={{borderTop:"1px solid var(--border)",padding:"14px 0"}}>
+            <strong>{positions[item.position] || item.position}</strong>
+            <p className="lead" style={{textAlign:"left",fontSize:14}}>{item.interpretation}</p>
+          </div>)}
+          <h3>牌与牌之间</h3><p className="lead" style={{textAlign:"left",fontSize:14}}>{interpretation.relationships}</p>
+          <h3>整体启示</h3><p className="lead" style={{textAlign:"left",fontSize:14}}>{interpretation.overall_interpretation}</p>
+          <h3>行动建议</h3><ul>{interpretation.guidance.map((item,i) => <li key={i} style={{margin:"8px 0",color:"var(--muted)"}}>{item}</li>)}</ul>
+          <h3>留给自己的问题</h3><ul>{interpretation.reflection_questions.map((item,i) => <li key={i} style={{margin:"8px 0",color:"var(--muted)"}}>{item}</li>)}</ul>
+          <p style={{color:"var(--muted)",fontSize:12}}>{interpretation.disclaimer}</p>
+        </div> : <p style={{textAlign:"center",color:"var(--muted)",fontSize:13,marginTop:18}}>{aiMode === "fallback" ? "AI 暂时无法响应，牌已成功抽取。请稍后重试解读。" : "AI 解读服务尚未配置，当前展示抽牌结果。"}</p>}
+      </section>}
       <footer className="foot">Arcana 用于自我探索与娱乐，不构成医疗、法律、财务或其他专业建议。<br/>© {new Date().getFullYear()} Arcana</footer>
     </main>
   );
